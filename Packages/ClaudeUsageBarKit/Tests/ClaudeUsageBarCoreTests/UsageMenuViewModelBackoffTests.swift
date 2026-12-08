@@ -42,6 +42,14 @@ struct UsageMenuViewModelBackoffTests {
     }
 
     @Test
+    func `run still backs off when the server says Retry-After 0`() async {
+        let harness = Base.harness(responses: [Self.rateLimited(retryAfter: "0")])
+        let clock = StepClock(sleepsBeforeStopping: 2)
+        await Base.model(harness, clock: clock).run()
+        #expect(clock.sleeps == [.seconds(120), .seconds(240), .seconds(480)])
+    }
+
+    @Test
     func `another failure ends the rate-limit streak`() async {
         let limited = Self.rateLimited(retryAfter: nil)
         let harness = Base.harness(responses: [limited, .failure(.unreachable), limited])

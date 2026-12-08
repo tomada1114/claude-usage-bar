@@ -26,8 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A rate-limited usage endpoint (HTTP 429) no longer keeps the numbers stale for
-  good: refreshes back off — honoring `Retry-After`, otherwise doubling from one
-  minute up to fifteen — and return to every minute after a success, and the menu
+  good: refreshes back off — doubling from one minute up to fifteen, or longer when
+  `Retry-After` asks for more (the endpoint's `Retry-After: 0` no longer cancels the
+  backoff) — and return to every minute after a success, and the menu
   says the server is rate limiting instead of "Unexpected response"
 
 ### Removed
