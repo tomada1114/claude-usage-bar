@@ -27,7 +27,7 @@ package enum OAuthTokenProvidingContract {
                 case .cancelled, .credentialsUnreadable, .notSignedIn:
                     break
 
-                case .tokenExpired, .unexpectedResponse, .unreachable:
+                case .rateLimited, .tokenExpired, .unexpectedResponse, .unreachable:
                     broken
                         .append(
                             "answer \(ask) of \(askCount) throws \(error), which only a fetch may",

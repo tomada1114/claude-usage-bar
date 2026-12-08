@@ -127,7 +127,26 @@ struct UsageResponseTests {
         }
     }
 
-    @Test(arguments: [199, 300, 400, 404, 429, 500, 503])
+    @Test(arguments: [("120", Duration.seconds(120)), (" 5 ", .seconds(5)), ("0", .zero)])
+    func `a 429 means rate limited, carrying a Retry-After given in seconds`(
+        header: String,
+        expected: Duration,
+    ) {
+        #expect(throws: UsageError.rateLimited(retryAfter: expected)) {
+            try UsageResponse(statusCode: 429, body: Data(), retryAfterHeader: header).snapshot()
+        }
+    }
+
+    @Test(arguments: [nil, "", "soon", "-5", "1.5", "Wed, 21 Oct 2026 07:28:00 GMT"])
+    func `a 429 without a Retry-After in seconds is rate limited with no wait given`(
+        header: String?,
+    ) {
+        #expect(throws: UsageError.rateLimited(retryAfter: nil)) {
+            try UsageResponse(statusCode: 429, body: Data(), retryAfterHeader: header).snapshot()
+        }
+    }
+
+    @Test(arguments: [199, 300, 400, 404, 500, 503])
     func `any other status is an unexpected response carrying the status`(status: Int) {
         #expect(throws: UsageError.unexpectedResponse(statusCode: status)) {
             try UsageResponse(statusCode: status, body: Self.sample).snapshot()

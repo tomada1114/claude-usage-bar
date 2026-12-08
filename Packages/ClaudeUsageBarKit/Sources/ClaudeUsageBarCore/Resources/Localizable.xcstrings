@@ -89,6 +89,17 @@
         }
       }
     },
+    "failure.rateLimited" : {
+      "comment" : "Menu line when the usage server rate limits the app, which then asks less often.",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rate limited by the usage server — retrying later"
+          }
+        }
+      }
+    },
     "failure.unreachable" : {
       "comment" : "Menu line when the usage request got no answer: offline, or a timeout.",
       "localizations" : {

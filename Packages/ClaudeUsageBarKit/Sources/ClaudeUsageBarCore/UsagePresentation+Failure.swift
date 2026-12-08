@@ -39,6 +39,14 @@ extension UsagePresentation {
                 comment: "Menu line when the usage request got no answer: offline, or a timeout.",
             )
 
+        case .rateLimited:
+            LocalizedStringResource(
+                "failure.rateLimited",
+                defaultValue: "Rate limited by the usage server — retrying later",
+                bundle: .module,
+                comment: "Menu line when the usage server rate limits the app, which then asks less often.",
+            )
+
         case .unexpectedResponse:
             LocalizedStringResource(
                 "failure.unexpectedResponse",

@@ -125,6 +125,7 @@ struct LocalizationTests {
             .credentialsUnreadable(status: nil),
             .tokenExpired,
             .unreachable,
+            .rateLimited(retryAfter: nil),
             .unexpectedResponse(statusCode: nil),
         ]
         let failureCases = failures.compactMap { error in

@@ -15,6 +15,10 @@ public enum UsageError: Error, Equatable, Sendable {
     case credentialsUnreadable(status: Int32?)
     /// Claude Code's keychain item is missing, or holds no access token.
     case notSignedIn
+    /// The endpoint is rate limiting this token (HTTP 429). `retryAfter` is the wait its
+    /// `Retry-After` header asked for, or `nil` when it gave none in seconds; the polling
+    /// loop backs off either way (``Tuning/nextRefreshDelay(rateLimitStreak:retryAfter:)``).
+    case rateLimited(retryAfter: Duration?)
     /// The endpoint refused the token (HTTP 401 or 403). Claude Code refreshes its token
     /// when it runs; this app never does.
     case tokenExpired

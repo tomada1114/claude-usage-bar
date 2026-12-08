@@ -4,7 +4,7 @@ import Foundation
 /// The `URLSession`-backed adapter for ``ClaudeUsageBarCore/UsageFetching``.
 ///
 /// It sends the one request ``ClaudeUsageBarCore/UsageEndpoint`` describes and hands back
-/// the status and body untouched; what they mean is
+/// the status, the body, and the `Retry-After` header untouched; what they mean is
 /// ``ClaudeUsageBarCore/UsageResponse/snapshot()``'s decision. Only getting no HTTP answer
 /// is translated here: a cancelled request becomes
 /// ``ClaudeUsageBarCore/UsageError/cancelled``, every other `URLError` (offline, DNS, TLS,
@@ -44,6 +44,10 @@ public struct URLSessionUsageFetcher: UsageFetching {
         guard let http = answer.1 as? HTTPURLResponse else {
             throw .unexpectedResponse(statusCode: nil)
         }
-        return UsageResponse(statusCode: http.statusCode, body: answer.0)
+        return UsageResponse(
+            statusCode: http.statusCode,
+            body: answer.0,
+            retryAfterHeader: http.value(forHTTPHeaderField: "Retry-After"),
+        )
     }
 }
