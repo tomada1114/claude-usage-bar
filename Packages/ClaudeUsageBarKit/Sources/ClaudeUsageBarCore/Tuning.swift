@@ -45,15 +45,13 @@ public struct Tuning: Sendable, Equatable {
     /// How long to wait before the next refresh, after `rateLimitStreak` rate-limited
     /// refreshes in a row (0 when the last one was not rate limited).
     ///
-    /// The server's `retryAfter` wins when it gave one; otherwise each 429 in a row
-    /// doubles ``refreshInterval``. Either way the wait stays between
-    /// ``refreshInterval`` and ``rateLimitBackoffLimit``.
+    /// Each 429 in a row doubles ``refreshInterval``. The server's `retryAfter` only ever
+    /// lengthens that wait, never shortens it: the endpoint answers 429 with
+    /// `Retry-After: 0` (observed 2026-12-08), which taken at its word would mean asking
+    /// every minute through the limit. The wait never exceeds ``rateLimitBackoffLimit``.
     public func nextRefreshDelay(rateLimitStreak: Int, retryAfter: Duration?) -> Duration {
         guard rateLimitStreak > 0 else {
             return refreshInterval
-        }
-        if let retryAfter {
-            return min(max(retryAfter, refreshInterval), rateLimitBackoffLimit)
         }
         var delay = refreshInterval
         var doublings = 0
@@ -61,6 +59,6 @@ public struct Tuning: Sendable, Equatable {
             delay *= Self.backoffFactor
             doublings += 1
         }
-        return min(delay, rateLimitBackoffLimit)
+        return min(max(delay, retryAfter ?? .zero), rateLimitBackoffLimit)
     }
 }

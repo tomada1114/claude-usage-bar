@@ -31,9 +31,17 @@ struct TuningTests {
             == .seconds(seconds))
     }
 
-    @Test(arguments: [(300, 300), (10, 60), (901, 900)])
-    func `a Retry-After is honored within the interval and the limit`(given: Int, seconds: Int) {
-        #expect(Self.tuning.nextRefreshDelay(rateLimitStreak: 1, retryAfter: .seconds(given))
+    /// The endpoint answers 429 with `Retry-After: 0` (observed 2026-12-08), so a
+    /// Retry-After only ever lengthens the doubled wait, never shortens it.
+    @Test(arguments: [
+        (1, 300, 300), (1, 0, 120), (3, 0, 480), (1, 10, 120), (3, 300, 480), (1, 901, 900),
+    ])
+    func `a Retry-After is a floor under the doubled wait, within the limit`(
+        streak: Int,
+        given: Int,
+        seconds: Int,
+    ) {
+        #expect(Self.tuning.nextRefreshDelay(rateLimitStreak: streak, retryAfter: .seconds(given))
             == .seconds(seconds))
     }
 }
