@@ -33,7 +33,10 @@ package enum UsageFetchingContract {
                 case .cancelled, .unexpectedResponse(statusCode: nil), .unreachable:
                     break
 
-                case .credentialsUnreadable, .notSignedIn, .tokenExpired, .unexpectedResponse:
+                case .credentialsUnreadable, .notSignedIn, .tokenExpired:
+                    broken.append("answer \(ask) of \(askCount) throws \(error)")
+
+                case .rateLimited, .unexpectedResponse:
                     broken.append("answer \(ask) of \(askCount) throws \(error)")
                 }
             }

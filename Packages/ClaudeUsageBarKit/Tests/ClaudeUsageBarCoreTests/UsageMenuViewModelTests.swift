@@ -205,7 +205,11 @@ struct UsageMenuViewModelTests {
     @Test
     func `run paces itself by the tuning it was given`() async {
         let clock = StepClock(sleepsBeforeStopping: 0)
-        let tuning = Tuning(refreshInterval: .seconds(5), requestTimeout: .seconds(1))
+        let tuning = Tuning(
+            refreshInterval: .seconds(5),
+            requestTimeout: .seconds(1),
+            rateLimitBackoffLimit: .seconds(60),
+        )
         let model = Self.model(Self.harness(), clock: clock, tuning: tuning)
         await model.run()
         #expect(clock.sleeps == [.seconds(5)])
@@ -232,7 +236,11 @@ struct UsageMenuViewModelTests {
 
     @Test
     func `stopping ends the loop, and polling can start again afterwards`() async {
-        let tuning = Tuning(refreshInterval: .seconds(100_000), requestTimeout: .seconds(1))
+        let tuning = Tuning(
+            refreshInterval: .seconds(100_000),
+            requestTimeout: .seconds(1),
+            rateLimitBackoffLimit: .seconds(100_000),
+        )
         let model = Self.model(Self.harness(), tuning: tuning)
         let first = model.startPolling()
         model.stopPolling()

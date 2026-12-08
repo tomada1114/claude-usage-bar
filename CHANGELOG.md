@@ -23,6 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A Fable line in the menu with the Fable weekly limit's percentage and reset time,
   shown only when the account has one
 
+### Fixed
+
+- A rate-limited usage endpoint (HTTP 429) no longer keeps the numbers stale for
+  good: refreshes back off — honoring `Retry-After`, otherwise doubling from one
+  minute up to fifteen — and return to every minute after a success, and the menu
+  says the server is rate limiting instead of "Unexpected response"
+
 ### Removed
 
 - The template's example counter screen and frontmost-application example

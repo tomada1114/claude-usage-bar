@@ -45,6 +45,9 @@ public final class UsageMenuViewModel {
     private let now: @Sendable () -> Date
     private let tuning: Tuning
     @ObservationIgnored private var polling: Task<Void, Never>?
+    /// How many refreshes in a row were rate limited, and the wait the last one asked for.
+    @ObservationIgnored private var rateLimitStreak = 0
+    @ObservationIgnored private var retryAfter: Duration?
 
     /// Creates the view model. Nothing is asked until ``refresh()`` or
     /// ``startPolling()``: construction has no side effects.
@@ -73,22 +76,33 @@ public final class UsageMenuViewModel {
             let token = try await ports.tokenProvider.accessToken()
             let snapshot = try await ports.usageFetcher.fetchUsage(with: token).snapshot()
             state = UsageState(snapshot: snapshot, failure: nil, lastUpdated: now())
+            (rateLimitStreak, retryAfter) = (0, nil)
             AppLog.usage.info("refresh succeeded")
         } catch .cancelled {
             return
         } catch {
+            if case let .rateLimited(wait) = error {
+                (rateLimitStreak, retryAfter) = (rateLimitStreak + 1, wait)
+            } else {
+                (rateLimitStreak, retryAfter) = (0, nil)
+            }
             state.failure = error
             AppLog.usage.error("refresh failed: \(String(describing: error), privacy: .public)")
         }
     }
 
-    /// Refreshes now, then again after every ``Tuning/refreshInterval``, until the task
-    /// running it is cancelled — the one way it ends.
+    /// Refreshes now, then again after every ``Tuning/refreshInterval`` — longer while
+    /// the endpoint is rate limiting (``Tuning/nextRefreshDelay(rateLimitStreak:retryAfter:)``)
+    /// — until the task running it is cancelled, the one way it ends.
     public func run() async {
         while !Task.isCancelled {
             await refresh()
+            let delay = tuning.nextRefreshDelay(
+                rateLimitStreak: rateLimitStreak,
+                retryAfter: retryAfter,
+            )
             do {
-                try await clock.sleep(for: tuning.refreshInterval)
+                try await clock.sleep(for: delay)
             } catch {
                 // Only cancellation interrupts a sleep, and it ends the loop.
                 return

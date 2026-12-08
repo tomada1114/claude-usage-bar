@@ -144,16 +144,31 @@ public struct UsageResponse: Equatable, Sendable {
         static let success = 200 ..< 300
         static let unauthorized = 401
         static let forbidden = 403
+        static let tooManyRequests = 429
     }
 
     /// The HTTP status code.
     public let statusCode: Int
     /// The response body, unparsed.
     public let body: Data
+    /// The `Retry-After` header's value, unparsed, or `nil` when there was none.
+    public let retryAfterHeader: String?
 
-    public init(statusCode: Int, body: Data) {
+    /// ``retryAfterHeader`` as a wait, when it is a whole number of seconds. The
+    /// HTTP-date form is not read: the backoff then doubles the interval instead.
+    private var retryAfter: Duration? {
+        guard let header = retryAfterHeader?.trimmingCharacters(in: .whitespaces),
+              let seconds = Int(header), seconds >= 0
+        else {
+            return nil
+        }
+        return .seconds(seconds)
+    }
+
+    public init(statusCode: Int, body: Data, retryAfterHeader: String? = nil) {
         self.statusCode = statusCode
         self.body = body
+        self.retryAfterHeader = retryAfterHeader
     }
 
     /// The usage this answer reports.
@@ -163,11 +178,15 @@ public struct UsageResponse: Equatable, Sendable {
     /// makes only that part absent. Only a body that is not a JSON object at all fails.
     ///
     /// - Throws: ``UsageError/tokenExpired`` for 401 and 403,
+    ///   ``UsageError/rateLimited(retryAfter:)`` for 429,
     ///   ``UsageError/unexpectedResponse(statusCode:)`` for any other non-2xx status or
     ///   an unreadable body.
     public func snapshot() throws(UsageError) -> UsageSnapshot {
         if statusCode == Status.unauthorized || statusCode == Status.forbidden {
             throw .tokenExpired
+        }
+        if statusCode == Status.tooManyRequests {
+            throw .rateLimited(retryAfter: retryAfter)
         }
         guard Status.success.contains(statusCode),
               let payload = try? JSONDecoder().decode(Payload.self, from: body)

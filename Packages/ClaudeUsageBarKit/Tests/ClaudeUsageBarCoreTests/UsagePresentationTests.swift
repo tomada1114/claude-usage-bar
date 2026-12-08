@@ -164,6 +164,11 @@ struct UsagePresentationTests {
         ),
         (.tokenExpired, "Sign-in expired — open Claude Code to refresh it"),
         (.unreachable, "Couldn’t reach the usage server"),
+        (.rateLimited(retryAfter: nil), "Rate limited by the usage server — retrying later"),
+        (
+            .rateLimited(retryAfter: .seconds(60)),
+            "Rate limited by the usage server — retrying later",
+        ),
         (.unexpectedResponse(statusCode: 500), "Unexpected response from the usage server"),
         (.unexpectedResponse(statusCode: nil), "Unexpected response from the usage server"),
     ])

@@ -4,12 +4,17 @@ public struct Tuning: Sendable, Equatable {
     private enum ShippedSeconds {
         static let refreshInterval = 60
         static let requestTimeout = 30
+        static let rateLimitBackoffLimit = 900
     }
+
+    /// Each 429 in a row multiplies the wait by this.
+    private static let backoffFactor = 2
 
     /// Every value as shipped.
     public static let `default` = Self(
         refreshInterval: .seconds(ShippedSeconds.refreshInterval),
         requestTimeout: .seconds(ShippedSeconds.requestTimeout),
+        rateLimitBackoffLimit: .seconds(ShippedSeconds.rateLimitBackoffLimit),
     )
 
     /// How long the menu bar waits between refreshes. One minute keeps the number
@@ -22,8 +27,40 @@ public struct Tuning: Sendable, Equatable {
     /// refresh interval, so a hung request never overlaps the next refresh.
     public var requestTimeout: Duration
 
-    public init(refreshInterval: Duration, requestTimeout: Duration) {
+    /// The longest wait between refreshes while the endpoint answers 429. Asking every
+    /// minute through a rate limit kept it from ever lifting (observed 2026-12-08);
+    /// fifteen minutes lets it lift while the numbers still catch up within the hour.
+    public var rateLimitBackoffLimit: Duration
+
+    public init(
+        refreshInterval: Duration,
+        requestTimeout: Duration,
+        rateLimitBackoffLimit: Duration,
+    ) {
         self.refreshInterval = refreshInterval
         self.requestTimeout = requestTimeout
+        self.rateLimitBackoffLimit = rateLimitBackoffLimit
+    }
+
+    /// How long to wait before the next refresh, after `rateLimitStreak` rate-limited
+    /// refreshes in a row (0 when the last one was not rate limited).
+    ///
+    /// The server's `retryAfter` wins when it gave one; otherwise each 429 in a row
+    /// doubles ``refreshInterval``. Either way the wait stays between
+    /// ``refreshInterval`` and ``rateLimitBackoffLimit``.
+    public func nextRefreshDelay(rateLimitStreak: Int, retryAfter: Duration?) -> Duration {
+        guard rateLimitStreak > 0 else {
+            return refreshInterval
+        }
+        if let retryAfter {
+            return min(max(retryAfter, refreshInterval), rateLimitBackoffLimit)
+        }
+        var delay = refreshInterval
+        var doublings = 0
+        while doublings < rateLimitStreak, delay < rateLimitBackoffLimit {
+            delay *= Self.backoffFactor
+            doublings += 1
+        }
+        return min(delay, rateLimitBackoffLimit)
     }
 }
