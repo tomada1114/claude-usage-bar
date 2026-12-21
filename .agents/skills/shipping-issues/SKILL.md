@@ -50,8 +50,8 @@ or `design=open` issue ships only when named or with `--include-design` (step 2b
 ## Sub-agents and run state
 
 Spawn by `subagent_type`, naming a `.claude/agents/` tier, never a bare `model`:
-`executor` for a settled spec (implementation, review fix, CI repair) and wide detection
-(priority research); `architect` for foundational implementation, the review fallback, a CI failure that
+`executor` for a settled spec (implementation, review fix, CI repair, priority research);
+`architect` for foundational implementation, the review fallback, a CI failure that
 survived two attempts, and design decisions; `scout` for read-only research that
 changes no files; `worker` for tool-free drafting from a complete brief ([cost-discipline.md](references/cost-discipline.md#model-tiers)).
 **Reuse before respawn:** a resume or next repair attempt goes to the same agent via
