@@ -10,14 +10,14 @@ struct TuningTests {
     )
 
     @Test
-    func `the default polls every minute and gives a request thirty seconds`() {
-        #expect(Tuning.default.refreshInterval == .seconds(60))
+    func `the default polls every five minutes and gives a request thirty seconds`() {
+        #expect(Tuning.default.refreshInterval == .seconds(300))
         #expect(Tuning.default.requestTimeout == .seconds(30))
     }
 
     @Test
-    func `the default backs off a rate limit for at most fifteen minutes`() {
-        #expect(Tuning.default.rateLimitBackoffLimit == .seconds(900))
+    func `the default backs off a rate limit for at most an hour`() {
+        #expect(Tuning.default.rateLimitBackoffLimit == .seconds(60 * 60))
     }
 
     @Test
