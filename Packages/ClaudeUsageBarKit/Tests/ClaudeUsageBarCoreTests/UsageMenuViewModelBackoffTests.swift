@@ -29,16 +29,16 @@ struct UsageMenuViewModelBackoffTests {
         let clock = StepClock(sleepsBeforeStopping: 4)
         await Base.model(harness, clock: clock).run()
         #expect(clock.sleeps == [
-            .seconds(120), .seconds(240), .seconds(480), .seconds(60), .seconds(60),
+            .seconds(600), .seconds(20 * 60), .seconds(40 * 60), .seconds(300), .seconds(300),
         ])
     }
 
     @Test
     func `run waits as long as the server's Retry-After asks`() async {
-        let harness = Base.harness(responses: [Self.rateLimited(retryAfter: "300"), Self.success])
+        let harness = Base.harness(responses: [Self.rateLimited(retryAfter: "2220"), Self.success])
         let clock = StepClock(sleepsBeforeStopping: 1)
         await Base.model(harness, clock: clock).run()
-        #expect(clock.sleeps == [.seconds(300), .seconds(60)])
+        #expect(clock.sleeps == [.seconds(37 * 60), .seconds(300)])
     }
 
     @Test
@@ -46,7 +46,7 @@ struct UsageMenuViewModelBackoffTests {
         let harness = Base.harness(responses: [Self.rateLimited(retryAfter: "0")])
         let clock = StepClock(sleepsBeforeStopping: 2)
         await Base.model(harness, clock: clock).run()
-        #expect(clock.sleeps == [.seconds(120), .seconds(240), .seconds(480)])
+        #expect(clock.sleeps == [.seconds(600), .seconds(20 * 60), .seconds(40 * 60)])
     }
 
     @Test
@@ -55,6 +55,6 @@ struct UsageMenuViewModelBackoffTests {
         let harness = Base.harness(responses: [limited, .failure(.unreachable), limited])
         let clock = StepClock(sleepsBeforeStopping: 2)
         await Base.model(harness, clock: clock).run()
-        #expect(clock.sleeps == [.seconds(120), .seconds(60), .seconds(120)])
+        #expect(clock.sleeps == [.seconds(600), .seconds(300), .seconds(600)])
     }
 }
