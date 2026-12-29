@@ -56,9 +56,10 @@ Option 1.
 - **No token refresh.** The app never uses the refresh token. A 401 or 403 shows
   "Sign-in expired — open Claude Code to refresh it"; running Claude Code renews the
   token, and the next poll succeeds.
-- **Polling.** At launch and then every `Tuning.refreshInterval` (one minute), with a
+- **Polling.** At launch and then every `Tuning.refreshInterval` (five minutes), with a
   30-second `Tuning.requestTimeout`. A failure keeps the last good numbers on screen beside
-  one line naming the failure.
+  one line naming the failure. While the endpoint answers 429 the wait doubles, with
+  `Retry-After` as a floor, up to `Tuning.rateLimitBackoffLimit` (one hour).
 - **Ports.** `OAuthTokenProviding` and `UsageFetching` in Core, each with a fake and a
   contract in `ClaudeUsageBarTestSupport`, checked against the real adapters by
   `just test-local`.
@@ -86,7 +87,8 @@ stored credential for numbers Claude Code already has.
 - Running a subprocess requires the sandbox posture in [ADR-0002](0002-sandbox-posture.md).
 - The app depends on the keychain item's name and JSON layout, which belong to Claude
   Code and can also change.
-- About 1,440 requests a day while the app runs.
+- About 288 requests a day while the app runs.
+- The numbers can be five minutes old, and up to an hour late after a rate limit lifts.
 
 ### Follow-ups
 
@@ -94,8 +96,8 @@ stored credential for numbers Claude Code already has.
 
 ## Open questions
 
-- Unverified: whether Anthropic rate-limits this endpoint per token in a way one-minute
-  polling alongside Claude Code's own calls could hit.
+- Unverified: the endpoint's rate limit, whether it is per token, and whether
+  five-minute polling alongside Claude Code's own calls stays under it.
 - Unverified: why `/usr/bin/security` reads the item without a prompt — the item's access
   list was not inspected, only the behavior observed.
 
@@ -113,6 +115,8 @@ stored credential for numbers Claude Code already has.
   `weekly_scoped` entry with `scope.model.display_name` `Fable` reports `percent` (an
   integer) and `resets_at`; no top-level key of its own exists for it. The account's
   `five_hour` was `null` at that moment.
+- Observed 2026-12-24: with one-minute polling in place, the endpoint answered 429 with
+  `Retry-After` 2215 seconds.
 
 ## Related
 

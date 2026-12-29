@@ -15,7 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   until the first refresh)
 - A menu with the weekly and five-hour usage, their local reset times, the time of the
   last update, a line naming why the last refresh failed, and Quit (⌘Q)
-- Refresh at launch and every minute, reading Claude Code's OAuth token from the
+- Refresh at launch and every five minutes, reading Claude Code's OAuth token from the
   login keychain with `/usr/bin/security` and querying Anthropic's undocumented OAuth
   usage endpoint
 - A "Show in Menu Bar" choice in the menu that switches the badge between the weekly
@@ -26,9 +26,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A rate-limited usage endpoint (HTTP 429) no longer keeps the numbers stale for
-  good: refreshes back off — doubling from one minute up to fifteen, or longer when
+  good: refreshes back off — doubling from five minutes up to an hour, or longer when
   `Retry-After` asks for more (the endpoint's `Retry-After: 0` no longer cancels the
-  backoff) — and return to every minute after a success, and the menu
+  backoff) — and return to every five minutes after a success, and the menu
   says the server is rate limiting instead of "Unexpected response"
 
 ### Removed
